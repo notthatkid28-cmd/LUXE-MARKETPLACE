@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collections | LUXE MARKETPLACE</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root { --bg: #050505; --accent: #fff; --text: #aaa; --red: #ff0000; --green: #00ff88; }
+    body { background: var(--bg); color: var(--accent); font-family: 'Inter', sans-serif; }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+    .card { 
+      background: #0d0d0d; border: 1px solid #1a1a1a; padding: 0; 
+      cursor: pointer; transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); overflow: hidden; position: relative;
+    }
+    .card:hover { border-color: var(--red); transform: translateY(-8px); }
+    
+    @keyframes addedFlash {
+      0% { background: transparent; }
+      50% { background: rgba(0, 255, 136, 0.2); }
+      100% { background: transparent; }
+    }
+    .card.added-anim { animation: addedFlash 0.5s ease; }
+
+    .img-container { background: #151515; width: 100%; height: 260px; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card img { max-width: 100%; max-height: 100%; object-fit: contain; transition: 0.5s; }
+    .card:hover img { transform: scale(1.05); }
+
+    .card-info { padding: 15px; border-top: 1px solid #1a1a1a; }
+    .card-brand { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; }
+    .card-name { font-weight: 400; font-size: 13px; margin: 5px 0; color: #eee; height: 38px; overflow: hidden; }
+    .card-price { font-weight: 900; color: var(--red); font-size: 15px; }
+    
+    .cart-side { background: #0a0a0a; padding: 20px; border-radius: 4px; position: sticky; top: 20px; border: 1px solid #222; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .remove-btn { color: #555; cursor: pointer; font-size: 10px; text-transform: uppercase; border: none; background: none; padding: 0; transition: 0.2s; }
+    .remove-btn:hover { color: var(--red); }
+    
+    .nav-link.active { color: #fff !important; font-weight: bold; border-bottom: 2px solid var(--red); }
+    .brand-filter { transition: 0.2s; opacity: 0.6; border: none !important; font-size: 11px !important; }
+    .brand-filter:hover { opacity: 1; color: var(--red) !important; }
+    .brand-filter.active { opacity: 1; color: var(--red) !important; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-black border-bottom border-secondary mb-5">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">LUXE MARKETPLACE</a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link active" href="business.html">Collections</a>
+        <a class="nav-link" href="contact.html">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    <div class="row">
+      <div class="col-md-2 mb-4">
+        <h6 class="text-secondary mb-3 small fw-bold">BRANDS / CATEGORIES</h6>
+        <div class="d-grid gap-1">
+          <button class="btn btn-sm text-start text-white brand-filter active" id="btn-all" onclick="filter('all')">ALL ITEMS</button>
+          <hr class="border-secondary my-1">
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-chrome" onclick="filter('chrome')">CHROME HEARTS</button>
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-hellstar" onclick="filter('hellstar')">HELLSTAR</button>
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-denim" onclick="filter('denim')">DENIM TEARS</button>
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-gallery" onclick="filter('gallery')">GALLERY DEPT</button>
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-shoes" onclick="filter('shoes')">FOOTWEAR</button>
+          <button class="btn btn-sm text-start text-white brand-filter" id="btn-eric" onclick="filter('eric')">ERIC EMANUEL</button>
+        </div>
+      </div>
+
+      <div class="col-md-7">
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="cart-side">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fs-6 m-0">MY BAG (<span id="cart-count">0</span>)</h5>
+            <button class="remove-btn" onclick="clearCart()">Clear</button>
+          </div>
+          <div id="cart-items" class="small mb-3" style="max-height: 400px; overflow-y: auto;">
+            <p class="text-muted text-center py-4">Your bag is empty.</p>
+          </div>
+          <div class="d-flex justify-content-between fw-bold border-top border-secondary pt-2">
+            <span>TOTAL:</span>
+            <span id="total" class="text-danger">$0</span>
+          </div>
+          <button class="btn btn-danger w-100 mt-3 rounded-0 fw-bold py-2" onclick="processCheckout()">CHECKOUT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      // APPAREL
+      { id: 1, name: 'EE Basic Sweatshirt', brand: 'eric', price: 148, img: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcRChwfGjxudbnQ4NlfKQf1ZurUZhTEQgpjWOYUdOgcDeLA29Us1TGEii-XMcST1RyuYJmpTlQLImQcfsXHSNhGs-lqexQLXxpxtiKpOQU37nwEl040l153-' },{ id: 1-9, name: 'EE Basic Sweatshirt', brand: 'eric', price: 148, img: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcR0H0NNMoneNHTuViRC3U15L-ykQfzpIpkW52Yr2t4u8uxiQ7xYn1FazFfPN92J9wtiuACJ8bC8dYdgEAfPJw2ZM9CEgdZEPw' },
+      { id: 4, name: 'Matty Boy Link Hoodie', brand: 'chrome', price: 2150, img: 'https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcThH56-KugBCpw6vBc4YbQ6hUOrO_dBL8vmtu5zMa87GVL6tmZwFNlxBYFmd3XtMHCaXdS7WlIMWXRCVwed4EM1dXJ1SdT-qg' },
+      { id: 5, name: 'Hellstar Records Tee', brand: 'hellstar', price: 275, img: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcSuyQdRyxVX51VlBjcldyvCbQNbu8rohkHGJGbqN9o42q4gi426giS1q9CNZvDJqqilqLzKN9MyJ2PsTKXxNsTFWqkWbbWPc76mZ2IvlTd0pcJIDrNIhGM1' },
+      { id: 11, name: 'Cotton Wreath Hoodie', brand: 'denim', price: 320, img: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSJN2IxJpxHmz733FEH7xmuwo-yoCxp9nmBUX-NWW9aV7Wg4oeWcxpDOif2UYVx6jH4hK4cK_iGmyAr1DJvNIqYfFh4412aBnzXrHHqX4XAFysf2y5FV4QZ' },
+      { id: 12, name: 'Flare Painted Sweatpants', brand: 'gallery', price: 895, img: 'https://images.stockx.com/images/Gallery-Dept-Flare-Sweatpants-Navy-Paint.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1625764000' },
+      { id: 10, name: 'Hellstar Flare Sweatpants', brand: 'hellstar', price: 450, img: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcT4tBSp68ElJrRLsnbQgiv2RGEhH3mcn3J-UNbCWC-ymeBUzRVCuxmNUtD03-NC6zxgbrHuCTUGemotewXdOJP-owhwOtgWvLQDLT6_OXdrbJMHEDVxc0tqqUI' },
+      
+      // SHOES
+      { id: 13, name: 'Rick Owens Jumbo Lace', brand: 'shoes', price: 1150, img: 'https://images.stockx.com/images/Rick-Owens-Mainline-Jumbo-Lace-Low-Sneaker-Black-Milk.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1675870000' },
+      { id: 14, name: 'Lanvin Curb Sneaker Black', brand: 'shoes', price: 920, img: 'https://images.stockx.com/images/Lanvin-Curb-Sneaker-Black-White.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1612450000' },
+      { id: 15, name: 'B22 Reflective White', brand: 'shoes', price: 1250, img: 'https://images.stockx.com/images/Dior-B22-White-Silver.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1605800000' },
+      { id: 16, name: 'CH Leather Low Top', brand: 'chrome', price: 2800, img: 'https://di2ponv0v5otw.cloudfront.net/posts/2023/05/10/645bc8392120e2418c2a9391/m_645bc83b2120e2418c2a93a5.jpg' },
+      
+      // MORE CLOTHES
+      { id: 17, name: 'Art That Kills Reversible', brand: 'gallery', price: 550, img: 'https://images.stockx.com/images/Gallery-Dept-Art-That-Kills-Reversible-Hoodie-Grey.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1621500000' },
+      { id: 18, name: 'Denim Tears 501 Levi', brand: 'denim', price: 450, img: 'https://images.stockx.com/images/Levi-s-x-Denim-Tears-501-Jean-Light-Wash.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1615500000' },
+      { id: 19, name: 'CH Fuck You Hat', brand: 'chrome', price: 550, img: 'https://di2ponv0v5otw.cloudfront.net/posts/2021/12/28/61cacc0e8da5c901f8c5e775/l_61cacc396e284624727b0d99.jpg' },
+      { id: 6, name: 'EE Basic Short "Red"', brand: 'eric', price: 110, img: 'https://images.stockx.com/images/Eric-Emanuel-EE-Basic-Short-Red-Bolt.jpg?fit=fill&bg=FFFFFF&w=700&h=500&fm=webp&auto=compress&q=90&dpr=2&trim=color&updated_at=1654877591' }
+
+
+    ];
+
+    let cart = [];
+    let currentFilter = 'all';
+
+    function render() {
+      const grid = document.getElementById('grid');
+      const filtered = products.filter(p => (currentFilter === 'all' || p.brand === currentFilter));
+      
+      grid.innerHTML = filtered.map(p => `
+        <div class="card" id="product-${p.id}" onclick="addToCart(${p.id})">
+          <div class="img-container">
+            <img src="${p.img}" alt="${p.name}">
+          </div>
+          <div class="card-info">
+            <div class="card-brand">${p.brand}</div>
+            <div class="card-name">${p.name}</div>
+            <div class="card-price">$${p.price.toLocaleString()}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    function filter(cat) {
+      currentFilter = cat;
+      document.querySelectorAll('.brand-filter').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${cat}`);
+      if(activeBtn) activeBtn.classList.add('active');
+      render();
+    }
+
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      cart.push({...product, cartId: Date.now()});
+      
+      const card = document.getElementById(`product-${productId}`);
+      if(card) {
+        card.classList.add('added-anim');
+        setTimeout(() => card.classList.remove('added-anim'), 500);
+      }
+      
+      updateCartUI();
+    }
+
+    function removeFromCart(cartId) {
+      cart = cart.filter(item => item.cartId !== cartId);
+      updateCartUI();
+    }
+
+    function clearCart() {
+      cart = [];
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const cartItems = document.getElementById('cart-items');
+      const cartCount = document.getElementById('cart-count');
+      const totalDisplay = document.getElementById('total');
+      
+      cartCount.innerText = cart.length;
+
+      if (cart.length === 0) {
+        cartItems.innerHTML = `<p class="text-muted text-center py-4">Your bag is empty.</p>`;
+      } else {
+        cartItems.innerHTML = cart.map(item => `
+          <div class="cart-item d-flex justify-content-between align-items-center py-2 border-bottom border-secondary">
+            <div>
+              <div style="font-size: 11px; font-weight: bold; color: white;">${item.name}</div>
+              <div style="font-size: 10px; color: #555;">$${item.price}</div>
+            </div>
+            <button class="remove-btn" onclick="event.stopPropagation(); removeFromCart(${item.cartId})">Remove</button>
+          </div>`).join('');
+      }
+      
+      const total = cart.reduce((s, i) => s + i.price, 0);
+      totalDisplay.innerText = `$${total.toLocaleString()}`;
+    }
+
+    function processCheckout() {
+      if(cart.length === 0) return alert("Your bag is empty!");
+      alert(`Proceeding to secure checkout for $${document.getElementById('total').innerText}`);
+    }
+
+    render();
+  </script>
+</body>
+</html>
